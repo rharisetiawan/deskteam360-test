@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeskTeam360 | White-Label Agency Backend</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f8fafc;
+        color: #0f172a;
+      }
+      ::-webkit-scrollbar { width: 4px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 4px; }
+      ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+      ::selection { background: #ffedd5; color: #c2410c; }
+      
+      /* Blur, Fade, and Slide Animation */
+      .clip-slide {
+        opacity: 0;
+        transform: translateY(2rem);
+        filter: blur(12px);
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), 
+                    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                    filter 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .clip-slide.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+      }
+      
+      /* Transition Delays for Element-by-Element effect */
+      .delay-100 { transition-delay: 100ms; }
+      .delay-200 { transition-delay: 200ms; }
+      .delay-300 { transition-delay: 300ms; }
+      .delay-400 { transition-delay: 400ms; }
+      .delay-500 { transition-delay: 500ms; }
+
+      /* Word Rotator */
+      .word-rotator-container {
+        display: inline-flex;
+        position: relative;
+        vertical-align: bottom;
+        overflow: hidden;
+        padding-bottom: 0.1em; /* Membantu agar huruf yang memanjang ke bawah tidak terpotong */
+      }
+      .rotating-word {
+        position: absolute;
+        top: 0;
+        left: 0;
+        opacity: 0;
+        transform: translateY(100%);
+        transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        white-space: nowrap;
+      }
+      .rotating-word.active {
+        position: relative;
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .rotating-word.exit {
+        position: absolute;
+        opacity: 0;
+        transform: translateY(-100%);
+      }
+
+      /* Glow Effects */
+      .glow-container {
+        position: relative;
+        isolation: isolate;
+      }
+      .glow-border {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0), rgba(249, 115, 22, 0.4), transparent 40%);
+        pointer-events: none;
+        z-index: -1;
+      }
+      .glow-bg {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        background: radial-gradient(800px circle at var(--mouse-x, 0) var(--mouse-y, 0), rgba(249, 115, 22, 0.05), transparent 40%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .glow-container:hover .glow-border,
+      .glow-container:hover .glow-bg {
+        opacity: 1;
+      }
+      .glass-nav {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+      }
+    </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <nav class="fixed top-0 w-full z-50 glass-nav transition-all duration-300" id="navbar">
+      <div class="max-w-7xl mx-auto px-6 md:px-12 py-5 flex items-center justify-between">
+        <a href="#" class="flex items-center gap-2 group text-black clip-slide">
+          <img src="https://deskteam360.com/wp-content/uploads/2022/02/RE-Logo-DeskTeam360-b-768x120.png" alt="DeskTeam360" class="h-6 md:h-8 w-auto object-contain">
+        </a>
+
+        <div class="hidden md:flex items-center gap-10 clip-slide delay-100">
+          <a href="#services" class="text-base text-gray-500 hover:text-orange-500 transition-colors">Services</a>
+          <a href="#how-it-works" class="text-base text-gray-500 hover:text-orange-500 transition-colors">Process</a>
+          <a href="#pricing" class="text-base text-gray-500 hover:text-orange-500 transition-colors">Pricing</a>
+        </div>
+
+        <div class="flex items-center gap-6 clip-slide delay-200">
+          <a href="#" class="hidden md:block text-base text-gray-500 hover:text-black transition-colors">Login</a>
+          <a href="#book" class="hidden md:flex items-center gap-2 bg-orange-500 px-6 py-2.5 rounded-full text-base text-white hover:bg-orange-600 shadow-md shadow-orange-500/20 transition-all duration-300">
+            Book a Call
+          </a>
+          <button id="mobile-menu-btn" class="md:hidden text-black flex items-center justify-center p-1">
+            <iconify-icon icon="solar:hamburger-menu-linear" width="28" stroke-width="1.5"></iconify-icon>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div id="mobile-menu" class="fixed inset-0 z-40 bg-white/95 backdrop-blur-md flex flex-col items-center justify-center gap-8 opacity-0 pointer-events-none transition-opacity duration-300 md:hidden">
+      <a href="#services" class="mobile-link text-3xl font-semibold tracking-tighter text-black">Services</a>
+      <a href="#how-it-works" class="mobile-link text-3xl font-semibold tracking-tighter text-black">Process</a>
+      <a href="#pricing" class="mobile-link text-3xl font-semibold tracking-tighter text-black">Pricing</a>
+      <a href="#book" class="mobile-link mt-4 bg-orange-500 px-8 py-4 rounded-full text-lg text-white shadow-lg shadow-orange-500/20">
+        Book a Call
+      </a>
+    </div>
+
+    <main class="pt-48 pb-32 relative overflow-hidden bg-orange-50/30">
+      <div class="absolute inset-0 z-[-1] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjQ5LCAxMTUsIDIyLCAwLjA3KSIvPjwvc3ZnPg==')] [mask-image:linear-gradient(to_bottom,white,transparent)]"></div>
+
+      <div class="max-w-7xl mx-auto px-6 md:px-12 text-center flex flex-col items-center">
+        <div class="inline-flex items-center gap-2 bg-white text-orange-700 px-4 py-2 rounded-full text-sm font-medium mb-12 clip-slide border border-orange-200 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+          Accepting new agency partners
+        </div>
+
+        <h1 class="text-6xl md:text-8xl lg:text-[7rem] font-semibold tracking-tighter text-black leading-[1.1] max-w-5xl clip-slide delay-100">
+          We build your<br>
+          <span class="word-rotator-container text-pink-500">
+            <span class="rotating-word active">pages.</span>
+            <span class="rotating-word">products.</span>
+            <span class="rotating-word">marketing.</span>
+          </span>
+        </h1>
+
+        <p class="mt-10 text-xl md:text-2xl text-gray-500 leading-relaxed max-w-2xl clip-slide delay-200 font-normal">
+          DeskTeam360 is the invisible backend for growing agencies. Scale your services, increase margins, and deliver faster without hiring in-house.
+        </p>
+
+        <div class="mt-14 flex flex-col sm:flex-row items-center gap-6 clip-slide delay-300 w-full sm:w-auto">
+          <a href="#pricing" class="w-full sm:w-auto bg-orange-500 px-10 py-5 rounded-full text-lg text-white hover:bg-orange-600 shadow-xl shadow-orange-500/30 transition-all duration-300 flex items-center justify-center gap-2">
+            View Pricing
+            <iconify-icon icon="solar:arrow-right-linear" width="20" stroke-width="1.5"></iconify-icon>
+          </a>
+          <a href="#how-it-works" class="w-full sm:w-auto px-8 py-5 text-orange-500 text-lg hover:text-orange-700 transition-colors flex items-center justify-center gap-2 font-medium">
+            See how it works
+          </a>
+        </div>
+
+        <div class="mt-24 w-full max-w-5xl relative clip-slide delay-400" style="perspective: 2000px;">
+          <div class="absolute inset-0 bg-gradient-to-t from-orange-50/30 via-transparent to-transparent z-10 top-1/2"></div>
+          <div class="rounded-t-3xl border border-gray-200 bg-white shadow-2xl overflow-hidden flex flex-col" style="transform: rotateX(10deg) scale(0.95); transform-origin: top;">
+            <div class="h-12 border-b border-gray-100 flex items-center px-6 gap-2 bg-gray-50/50">
+              <div class="w-3 h-3 rounded-full bg-red-400"></div>
+              <div class="w-3 h-3 rounded-full bg-amber-400"></div>
+              <div class="w-3 h-3 rounded-full bg-green-400"></div>
+              <div class="mx-auto flex items-center gap-2 text-gray-400 text-sm">
+                <iconify-icon icon="solar:lock-linear"></iconify-icon>
+                app.deskteam360.com
+              </div>
+            </div>
+            <div class="flex h-[400px]">
+              <div class="w-64 border-r border-gray-100 p-6 flex flex-col gap-6 hidden md:flex">
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-widest">Workspace</div>
+                <div class="space-y-3">
+                  <div class="flex items-center gap-3 text-sm text-orange-700 bg-orange-50 px-3 py-2 rounded-lg font-medium">
+                    <iconify-icon icon="solar:folder-with-files-linear" width="18"></iconify-icon>
+                    Active Projects
+                  </div>
+                  <div class="flex items-center gap-3 text-sm text-gray-400 px-3 py-2">
+                    <iconify-icon icon="solar:users-group-rounded-linear" width="18"></iconify-icon>
+                    Team
+                  </div>
+                  <div class="flex items-center gap-3 text-sm text-gray-400 px-3 py-2">
+                    <iconify-icon icon="solar:settings-linear" width="18"></iconify-icon>
+                    Settings
+                  </div>
+                </div>
+              </div>
+              <div class="flex-1 p-8 bg-gray-50/30 text-left">
+                <div class="flex items-center justify-between mb-8">
+                  <h3 class="text-2xl font-semibold tracking-tighter">Active Projects</h3>
+                  <div class="bg-orange-500 shadow-md shadow-orange-500/20 text-white text-xs px-3 py-1.5 rounded-md flex items-center gap-1">
+                    New Task
+                    <iconify-icon icon="solar:add-linear"></iconify-icon>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-6">
+                  <div class="space-y-4">
+                    <div class="text-sm font-medium text-gray-500 mb-2">In Progress <span class="text-gray-300 ml-1">2</span></div>
+                    <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                      <div class="text-xs text-orange-500 mb-2">Web Development</div>
+                      <div class="text-base text-black mb-3">Shopify Migration for Client X</div>
+                      <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-orange-400 w-3/4 h-full"></div>
+                      </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                      <div class="text-xs text-purple-500 mb-2">Design</div>
+                      <div class="text-base text-black">Landing Page UI Concepts</div>
+                    </div>
+                  </div>
+                  <div class="space-y-4 hidden sm:block">
+                    <div class="text-sm font-medium text-gray-500 mb-2">In Review <span class="text-gray-300 ml-1">1</span></div>
+                    <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                      <div class="text-xs text-green-500 mb-2">Marketing</div>
+                      <div class="text-base text-black">Q3 Email Automation Setup</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section id="problem" class="py-32 bg-white">
+      <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <div class="max-w-3xl mb-20 clip-slide">
+          <h2 class="font-semibold text-5xl md:text-6xl tracking-tighter text-black mb-6">
+            Growing an agency is hard when fulfillment is a bottleneck.
+          </h2>
+          <p class="text-xl text-gray-500">
+            You sell the vision, but executing it drains your time and resources.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="glow-container bg-gradient-to-br from-orange-100 to-transparent p-[1px] rounded-3xl clip-slide delay-100">
+            <div class="glow-border rounded-3xl"></div>
+            <div class="relative h-full bg-white rounded-[calc(1.5rem-1px)] p-10 overflow-hidden flex flex-col shadow-sm">
+              <div class="glow-bg rounded-[calc(1.5rem-1px)]"></div>
+              <div class="relative z-10 flex flex-col h-full">
+                <div class="w-12 h-12 rounded-xl bg-orange-50 text-orange-500 flex items-center justify-center mb-8">
+                  <iconify-icon icon="solar:users-group-two-rounded-linear" width="24" stroke-width="1.5"></iconify-icon>
+                </div>
+                <h3 class="font-semibold text-2xl tracking-tighter text-black mb-4">Hiring is risky & slow</h3>
+                <p class="text-lg text-gray-500 leading-relaxed mt-auto">
+                  Vetting freelancers or committing to full-time salaries eats into your profit margins and time.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glow-container bg-gradient-to-br from-pink-100 to-transparent p-[1px] rounded-3xl clip-slide delay-200">
+            <div class="glow-border rounded-3xl"></div>
+            <div class="relative h-full bg-white rounded-[calc(1.5rem-1px)] p-10 overflow-hidden flex flex-col shadow-sm">
+              <div class="glow-bg rounded-[calc(1.5rem-1px)]"></div>
+              <div class="relative z-10 flex flex-col h-full">
+                <div class="w-12 h-12 rounded-xl bg-pink-50 text-pink-500 flex items-center justify-center mb-8">
+                  <iconify-icon icon="solar:graph-down-linear" width="24" stroke-width="1.5"></iconify-icon>
+                </div>
+                <h3 class="font-semibold text-2xl tracking-tighter text-black mb-4">Turning away work</h3>
+                <p class="text-lg text-gray-500 leading-relaxed mt-auto">
+                  Saying no to projects because your current team is at capacity stunts your growth.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glow-container bg-gradient-to-br from-yellow-100 to-transparent p-[1px] rounded-3xl clip-slide delay-300">
+            <div class="glow-border rounded-3xl"></div>
+            <div class="relative h-full bg-white rounded-[calc(1.5rem-1px)] p-10 overflow-hidden flex flex-col shadow-sm">
+              <div class="glow-bg rounded-[calc(1.5rem-1px)]"></div>
+              <div class="relative z-10 flex flex-col h-full">
+                <div class="w-12 h-12 rounded-xl bg-yellow-50 text-yellow-600 flex items-center justify-center mb-8">
+                  <iconify-icon icon="solar:danger-triangle-linear" width="24" stroke-width="1.5"></iconify-icon>
+                </div>
+                <h3 class="font-semibold text-2xl tracking-tighter text-black mb-4">Inconsistent quality</h3>
+                <p class="text-lg text-gray-500 leading-relaxed mt-auto">
+                  Juggling multiple contractors leads to disjointed code, missed deadlines, and unhappy clients.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="py-32 bg-purple-50/40 border-y border-purple-100/50">
+      <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-24 items-start">
+          <div class="lg:col-span-5 lg:sticky top-32 clip-slide">
+            <h2 class="font-semibold text-5xl md:text-6xl tracking-tighter text-black mb-6">
+              Everything you need to deliver.
+            </h2>
+            <p class="text-xl text-gray-600 mb-10">
+              One subscription. An entire team of designers, developers, and marketers at your fingertips.
+            </p>
+            <ul class="space-y-4 text-lg text-gray-600">
+              <li class="flex items-center gap-3">
+                <iconify-icon icon="solar:check-circle-linear" class="text-orange-500"></iconify-icon>
+                Unlimited requests
+              </li>
+              <li class="flex items-center gap-3">
+                <iconify-icon icon="solar:check-circle-linear" class="text-orange-500"></iconify-icon>
+                Fast turnaround times
+              </li>
+              <li class="flex items-center gap-3">
+                <iconify-icon icon="solar:check-circle-linear" class="text-orange-500"></iconify-icon>
+                Fully white-labeled
+              </li>
+            </ul>
+          </div>
+
+          <div class="lg:col-span-7 space-y-8">
+            <div class="p-10 rounded-[2rem] border border-white bg-white/60 backdrop-blur-sm clip-slide delay-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div class="flex items-center gap-6 mb-6">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-50 to-orange-100/50 border border-orange-100 flex items-center justify-center text-orange-500 shadow-sm">
+                  <iconify-icon icon="solar:code-square-linear" width="32" stroke-width="1.5"></iconify-icon>
+                </div>
+                <h3 class="text-3xl font-semibold tracking-tighter text-black">Web Development</h3>
+              </div>
+              <p class="text-lg text-gray-600 mb-6">
+                From simple landing pages to complex custom applications. We write clean, scalable code.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">WordPress</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Webflow</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Shopify</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">React/Next.js</span>
+              </div>
+            </div>
+
+            <div class="p-10 rounded-[2rem] border border-white bg-white/60 backdrop-blur-sm clip-slide delay-200 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div class="flex items-center gap-6 mb-6">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-50 to-pink-100/50 border border-pink-100 flex items-center justify-center text-pink-500 shadow-sm">
+                  <iconify-icon icon="solar:pen-new-square-linear" width="32" stroke-width="1.5"></iconify-icon>
+                </div>
+                <h3 class="text-3xl font-semibold tracking-tighter text-black">UI/UX & Design</h3>
+              </div>
+              <p class="text-lg text-gray-600 mb-6">
+                Pixel-perfect interfaces, branding, and graphic design that elevates your clients' perception.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Figma</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Web Design</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Branding</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Ad Creatives</span>
+              </div>
+            </div>
+
+            <div class="p-10 rounded-[2rem] border border-white bg-white/60 backdrop-blur-sm clip-slide delay-300 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+              <div class="flex items-center gap-6 mb-6">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm">
+                  <iconify-icon icon="solar:chart-square-linear" width="32" stroke-width="1.5"></iconify-icon>
+                </div>
+                <h3 class="text-3xl font-semibold tracking-tighter text-black">Marketing Support</h3>
+              </div>
+              <p class="text-lg text-gray-600 mb-6">
+                Technical SEO, email automation setups, and campaign management executed flawlessly.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Technical SEO</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Email Automation</span>
+                <span class="px-3 py-1 bg-white border border-purple-200 rounded-lg text-sm text-purple-700 shadow-sm">Analytics Setup</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-32 bg-white" id="testimonials">
+      <div class="max-w-7xl mx-auto px-6 md:px-12">
+        <h2 class="font-semibold text-5xl md:text-6xl tracking-tighter text-black mb-16 text-center clip-slide">
+          Trusted by scaling agencies
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="glow-container bg-gradient-to-br from-orange-100 to-transparent p-[1px] rounded-[2rem] clip-slide delay-100">
+            <div class="glow-border rounded-[2rem]"></div>
+            <div class="relative h-full bg-white rounded-[calc(2rem-1px)] p-12 overflow-hidden shadow-sm border border-gray-100">
+              <div class="glow-bg rounded-[calc(2rem-1px)]"></div>
+              <div class="relative z-10">
+                <iconify-icon icon="solar:quote-left-linear" width="32" class="text-orange-200 mb-6"></iconify-icon>
+                <p class="text-2xl text-black leading-snug mb-10 font-medium tracking-tight">
+                  "DeskTeam360 allowed us to double our client roster without adding a single internal hire. The code quality is stellar and they feel like an extension of our own team."
+                </p>
+                <div class="flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 flex items-center justify-center text-orange-600 font-semibold tracking-tighter">
+                    MC
+                  </div>
+                  <div>
+                    <div class="font-semibold text-base text-black tracking-tight">Marcus C.</div>
+                    <div class="text-sm text-gray-500">Founder, Digital Flow</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glow-container bg-gradient-to-br from-pink-100 to-transparent p-[1px] rounded-[2rem] clip-slide delay-200">
+            <div class="glow-border rounded-[2rem]"></div>
+            <div class="relative h-full bg-white rounded-[calc(2rem-1px)] p-12 overflow-hidden shadow-sm border border-gray-100">
+              <div class="glow-bg rounded-[calc(2rem-1px)]"></div>
+              <div class="relative z-10">
+                <iconify-icon icon="solar:quote-left-linear" width="32" class="text-pink-200 mb-6"></iconify-icon>
+                <p class="text-2xl text-black leading-snug mb-10 font-medium tracking-tight">
+                  "We use them for overflow design and development work. It's a massive relief knowing we have a reliable, fixed-cost partner to handle the backend execution."
+                </p>
+                <div class="flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-full bg-gradient-to-br from-pink-50 to-pink-100 border border-pink-200 flex items-center justify-center text-pink-600 font-semibold tracking-tighter">
+                    SJ
+                  </div>
+                  <div>
+                    <div class="font-semibold text-base text-black tracking-tight">Sarah J.</div>
+                    <div class="text-sm text-gray-500">Operations Director, Elevate Agency</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-32 bg-blue-50/40 border-y border-blue-100/50">
+      <div class="max-w-4xl mx-auto px-6 md:px-12">
+        <h2 class="font-semibold text-5xl md:text-6xl tracking-tighter text-black mb-16 text-center clip-slide">
+          Common questions
+        </h2>
+
+        <div class="space-y-4 clip-slide delay-100">
+          <div class="border border-white rounded-2xl bg-white/60 backdrop-blur-sm overflow-hidden group">
+            <button class="faq-btn w-full text-left p-6 md:p-8 flex items-center justify-between focus:outline-none">
+              <span class="font-medium text-xl tracking-tight text-black">How is this different from Upwork or Fiverr?</span>
+              <div class="w-8 h-8 rounded-full border border-orange-200 bg-white flex items-center justify-center shrink-0 text-orange-500 shadow-sm">
+                <iconify-icon icon="solar:add-linear" class="faq-icon transition-transform duration-300"></iconify-icon>
+              </div>
+            </button>
+            <div class="faq-content overflow-hidden max-h-0 transition-all duration-300 ease-in-out px-6 md:px-8">
+              <p class="text-gray-600 text-lg leading-relaxed pb-8">
+                We are a dedicated, managed team, not a marketplace of individual freelancers. You get consistent quality, project management, and a dedicated account manager without the hassle of vetting and managing multiple people.
+              </p>
+            </div>
+          </div>
+
+          <div class="border border-white rounded-2xl bg-white/60 backdrop-blur-sm overflow-hidden group">
+            <button class="faq-btn w-full text-left p-6 md:p-8 flex items-center justify-between focus:outline-none">
+              <span class="font-medium text-xl tracking-tight text-black">Is the work really white-labeled?</span>
+              <div class="w-8 h-8 rounded-full border border-orange-200 bg-white flex items-center justify-center shrink-0 text-orange-500 shadow-sm">
+                <iconify-icon icon="solar:add-linear" class="faq-icon transition-transform duration-300"></iconify-icon>
+              </div>
+            </button>
+            <div class="faq-content overflow-hidden max-h-0 transition-all duration-300 ease-in-out px-6 md:px-8">
+              <p class="text-gray-600 text-lg leading-relaxed pb-8">
+                100%. We operate completely behind the scenes. We can even use your agency's email addresses and project management tools if preferred. Your clients will never know we exist.
+              </p>
+            </div>
+          </div>
+
+          <div class="border border-white rounded-2xl bg-white/60 backdrop-blur-sm overflow-hidden group">
+            <button class="faq-btn w-full text-left p-6 md:p-8 flex items-center justify-between focus:outline-none">
+              <span class="font-medium text-xl tracking-tight text-black">What if I only have occasional projects?</span>
+              <div class="w-8 h-8 rounded-full border border-orange-200 bg-white flex items-center justify-center shrink-0 text-orange-500 shadow-sm">
+                <iconify-icon icon="solar:add-linear" class="faq-icon transition-transform duration-300"></iconify-icon>
+              </div>
+            </button>
+            <div class="faq-content overflow-hidden max-h-0 transition-all duration-300 ease-in-out px-6 md:px-8">
+              <p class="text-gray-600 text-lg leading-relaxed pb-8">
+                Our subscription model allows you to pause and resume at any time. If you have a slow month, simply pause your subscription and resume when new work comes in.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="book" class="py-32 relative bg-white">
+      <div class="max-w-5xl mx-auto px-6 md:px-12">
+        <div class="glow-container bg-orange-100 p-[1px] rounded-[3rem] clip-slide">
+          <div class="glow-border rounded-[3rem]"></div>
+          <div class="relative bg-orange-50 border border-orange-100 shadow-2xl shadow-orange-500/10 rounded-[calc(3rem-1px)] p-12 md:p-24 overflow-hidden text-center flex flex-col items-center">
+            
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(249,115,22,0.1),_transparent_60%)]"></div>
+
+            <h2 class="relative font-semibold text-5xl md:text-7xl tracking-tighter text-slate-900 mb-6 z-10">
+              Stop turning away revenue.
+            </h2>
+            <p class="relative text-xl text-slate-600 max-w-2xl mx-auto mb-12 z-10">
+              Book a quick discovery call to see how we can plug into your agency's workflow and help you scale effortlessly.
+            </p>
+
+            <a href="#" class="relative z-10 bg-orange-500 text-white px-10 py-5 rounded-full text-lg font-medium hover:bg-orange-600 hover:-translate-y-1 transition-all duration-300 flex items-center gap-2 shadow-xl shadow-orange-500/30">
+              Book your Discovery Call
+              <iconify-icon icon="solar:calendar-linear" width="22"></iconify-icon>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="py-12 border-t border-gray-200 bg-white">
+      <div class="max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row justify-between items-center gap-6">
+        <a href="#" class="flex items-center gap-2">
+            <img src="https://deskteam360.com/wp-content/uploads/2022/02/RE-Logo-DeskTeam360-b-768x120.png" alt="DeskTeam360" class="h-8 w-auto object-contain">
+        </a>
+
+        <div class="flex gap-8 text-base text-gray-500">
+          <a href="#" class="hover:text-orange-500 transition-colors">Twitter</a>
+          <a href="#" class="hover:text-orange-500 transition-colors">LinkedIn</a>
+          <a href="#" class="hover:text-orange-500 transition-colors">Terms</a>
+          <a href="#" class="hover:text-orange-500 transition-colors">Privacy</a>
+        </div>
+
+        <p class="text-base text-gray-400">
+          © 2024 DeskTeam360. All rights reserved.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      const observerOptions = { root: null, rootMargin: '0px 0px -10% 0px', threshold: 0.1 };
+      const observer = new IntersectionObserver((entries, observer) => {
+          entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                  entry.target.classList.add('is-visible');
+                  observer.unobserve(entry.target);
+              }
+          });
+      }, observerOptions);
+
+      document.querySelectorAll('.clip-slide').forEach((el) => observer.observe(el));
+
+      document.querySelectorAll('.glow-container').forEach(container => {
+          container.addEventListener('mousemove', e => {
+              const rect = container.getBoundingClientRect();
+              const x = e.clientX - rect.left;
+              const y = e.clientY - rect.top;
+              container.style.setProperty('--mouse-x', `${x}px`);
+              container.style.setProperty('--mouse-y', `${y}px`);
+          });
+      });
+
+      const words = document.querySelectorAll('.rotating-word');
+      let currentIndex = 0;
+
+      function rotateWords() {
+          const currentWord = words[currentIndex];
+          const nextIndex = (currentIndex + 1) % words.length;
+          const nextWord = words[nextIndex];
+
+          currentWord.classList.remove('active');
+          currentWord.classList.add('exit');
+
+          nextWord.classList.remove('exit');
+          nextWord.classList.add('active');
+
+          setTimeout(() => currentWord.classList.remove('exit'), 600);
+          currentIndex = nextIndex;
+      }
+
+      let maxWidth = 0;
+      words.forEach(word => {
+          word.style.position = 'relative';
+          const width = word.offsetWidth;
+          if (width > maxWidth) maxWidth = width;
+          word.style.position = ''; 
+      });
+      document.querySelector('.word-rotator-container').style.width = `${maxWidth}px`;
+
+      setInterval(rotateWords, 3000);
+
+      const btn = document.getElementById('mobile-menu-btn');
+      const menu = document.getElementById('mobile-menu');
+      const icon = btn.querySelector('iconify-icon');
+      const links = document.querySelectorAll('.mobile-link');
+
+      function toggleMenu() {
+          const isOpen = !menu.classList.contains('opacity-0');
+          if (isOpen) {
+              menu.classList.add('opacity-0', 'pointer-events-none');
+              icon.setAttribute('icon', 'solar:hamburger-menu-linear');
+              document.body.style.overflow = '';
+          } else {
+              menu.classList.remove('opacity-0', 'pointer-events-none');
+              icon.setAttribute('icon', 'solar:close-circle-linear');
+              document.body.style.overflow = 'hidden';
+          }
+      }
+
+      btn.addEventListener('click', toggleMenu);
+      links.forEach(link => link.addEventListener('click', toggleMenu));
+
+      window.addEventListener('scroll', () => {
+          const nav = document.getElementById('navbar');
+          if (window.scrollY > 20) {
+              nav.classList.add('shadow-sm');
+              nav.style.borderBottomColor = 'transparent';
+          } else {
+              nav.classList.remove('shadow-sm');
+              nav.style.borderBottomColor = 'rgba(0,0,0,0.05)';
+          }
+      });
+
+      const faqBtns = document.querySelectorAll('.faq-btn');
+      faqBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+              const content = btn.nextElementSibling;
+              const icon = btn.querySelector('.faq-icon');
+              const isOpen = content.style.maxHeight;
+
+              document.querySelectorAll('.faq-content').forEach(c => {
+                  if (c !== content) c.style.maxHeight = null;
+              });
+              document.querySelectorAll('.faq-icon').forEach(i => {
+                  if (i !== icon) i.classList.remove('rotate-45');
+              });
+
+              if (!isOpen) {
+                  content.style.maxHeight = content.scrollHeight + "px";
+                  icon.classList.add('rotate-45');
+              } else {
+                  content.style.maxHeight = null;
+                  icon.classList.remove('rotate-45');
+              }
+          });
+      });
+    </script>
+</body>
+</html>
